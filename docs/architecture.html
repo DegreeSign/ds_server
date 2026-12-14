@@ -527,7 +527,7 @@ n(`server`, `start`, 87, `start`,
     `Create the node:http server, apply the hardening timeouts and listen.`);
 n(`server`, `handle`, 90, `handleRequest`,
     `(req, res) => Promise<void>`,
-    `One request: CORS, method gate, route lookup, client IP resolution, size-limited body read, dispatch.`);
+    `One request: CORS, method gate, route lookup, IP resolution, size-limited body read, dispatch.`);
 n(`server`, `processor`, 239, `processor`,
     `(route: ServerRouteInputs) => void`,
     `Register one route under its lowercased endpoint.`);
@@ -543,7 +543,7 @@ n(`ip`, `proxy`, 8, `ipProxy`,
     `Treat loopback, private peers and listed ranges as trusted proxies.`);
 n(`ip`, `client`, 15, `getClientIP`,
     `({ req, trustedProxies? }) => string`,
-    `Canonicalise the socket, walk the forwarded chain past trusted hops and return the client.`);
+    `Canonicalise the socket, walk the forwarded chain past trusted hops and return the IP.`);
 
 n(`types`, `req`, 3, `ProcessReq`,
     `IncomingMessage & { body }`,
@@ -559,7 +559,7 @@ n(`types`, `proxyInput`, 20, `IPProxyInput`,
     `One address checked against private ranges and the trusted proxy list.`);
 n(`types`, `clientInput`, 28, `ClientIPInput`,
     `{ req, trustedProxies? }`,
-    `The request plus the proxy ranges used to resolve the real client.`);
+    `The request plus the proxy ranges used to resolve the IP.`);
 n(`types`, `captchaRes`, 35, `CaptchaResponse`,
     `{ success?, 'error-codes'? }`,
     `The hCaptcha siteverify reply the captcha helper reads.`);
@@ -783,7 +783,7 @@ FLOWS.request = {
             ` Each spec is wrapped and registered as a route in the table.`),
         step([`server.start`, `server.handle`, `ip.client`],
             ` One server listens; every request passes CORS, the method gate and`
-            + ` route lookup, then resolves the client IP and reads the`
+            + ` route lookup, then resolves the IP and reads the`
             + ` size-limited body.`),
         step([`host.callback`, `server.rf`],
             ` The receiver runs the endpoint with the resolved ips and the raw`

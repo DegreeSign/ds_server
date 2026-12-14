@@ -382,7 +382,7 @@ startListener<AccessData>({
 
 Notes:
 
-- `mod_proxy` adds `X-Forwarded-For`; the SDK resolves the client into `ips` and keeps the raw chain in `ipsRaw`.
+- `mod_proxy` adds `X-Forwarded-For`; the SDK resolves the IP into `ips` and keeps the raw chain in `ipsRaw`.
 - Add your CDN or hosting proxy ranges to `trustedProxies` so the proxy hop is skipped when resolving `ips`.
 - `ProxyPass` strips the matched prefix, so register routes without `/api` (e.g. `/test`, not `/api/test`).
 - The SDK binds all interfaces; firewall its port so only the proxy can reach it.

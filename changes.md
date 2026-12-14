@@ -1,5 +1,11 @@
 ## DegreeSign Server SDK - Change Log
 
+## 1.2.0
+
+- `ProcessInputs.ips` holds the resolved IP.
+- `ProcessInputs.ipsRaw` holds the forwarded chain.
+- `ServerConfig.trustedProxies` accepts proxy addresses and ranges.
+
 ### 1.1.0
 `capVerify` now accepts an optional `remoteIP`.
 

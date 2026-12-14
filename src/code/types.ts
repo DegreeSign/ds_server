@@ -6,8 +6,30 @@ interface ProcessReq extends IncomingMessage {
 
 interface ProcessInputs {
     ips: string;
+    ipsRaw?: string;
     req: ProcessReq;
     res: ServerResponse<IncomingMessage>;
+}
+
+/** Server-built request context */
+interface ServerProcessInputs extends ProcessInputs {
+    ipsRaw: string;
+}
+
+/** Proxy check input */
+interface IPProxyInput {
+    /** Address to check */
+    ip: string;
+    /** Trusted proxy ranges */
+    trustedProxies?: string[];
+}
+
+/** Client IP input */
+interface ClientIPInput {
+    /** Incoming request */
+    req: IncomingMessage;
+    /** Trusted proxy ranges */
+    trustedProxies?: string[];
 }
 
 interface CaptchaResponse {
@@ -23,7 +45,7 @@ interface ServerRoute {
     /** Route Description */
     description: string;
     /** Route Process */
-    process: (params: ProcessInputs) => any;
+    process: (params: ServerProcessInputs) => any;
 }
 
 interface ServerRouteObj {
@@ -73,6 +95,8 @@ interface ServerConfig {
     sanitisationStringExtended: string;
     /** Override requests user agent */
     overrideUserAgent: string;
+    /** Trusted proxy ranges */
+    trustedProxies?: string[];
     /** Max request body size in MB */
     maxBodySizeMB: number;
     /** Max time to receive request body (slow-body) in ms */
@@ -88,6 +112,9 @@ interface ServerConfig {
 export {
     ProcessReq,
     ProcessInputs,
+    ServerProcessInputs,
+    IPProxyInput,
+    ClientIPInput,
     CaptchaResponse,
     ServerMethods,
     ServerRoute,

@@ -14,10 +14,10 @@
   resolved "https://registry.yarnpkg.com/@degreesign/cache/-/cache-1.0.0.tgz#53502f890033f84352828da577ea294655cbdb5b"
   integrity sha512-tMx1j4e/5V5lpJ9tn0ls4Hqmk8EIz90BqzX2sIbwlmqQ6zgSa9yJ2QFaloYbHsyyfkY/7dy0ndFDmBKL+p1+Pw==
 
-"@degreesign/utils@^1.0.3":
-  version "1.0.3"
-  resolved "https://registry.yarnpkg.com/@degreesign/utils/-/utils-1.0.3.tgz#7beebd36a50bd88f53c70d8e271f362338d5a5ad"
-  integrity sha512-SgVYthDe5OC23uA+bEXNmBfmYOIrf2cL4ACbnDM2/hY2nwbxcUflVx7k60kwqEKcEvOhcEGeSeRUAmwUmEZRqA==
+"@degreesign/utils@^1.1.1":
+  version "1.1.1"
+  resolved "https://registry.yarnpkg.com/@degreesign/utils/-/utils-1.1.1.tgz#b79919d777a2123a28abb17f2f23392eb498ab69"
+  integrity sha512-3Ag1nRRSxIAmRf4zo/JnL+xwJKafbGnV1ZZDkoJyiOhg3nrC0A3PVOsQqL1jsCdIUi053r7O50G/SSz8X3qC7g==
 
 "@discoveryjs/json-ext@0.5.7":
   version "0.5.7"

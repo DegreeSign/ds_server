@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <!--
+        Showcase page for @degreesign/server. Styles live in showcase.css and
+        behaviour lives in showcase.js beside this file.
+    -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DegreeSign Server — a REST API on Node's own http, without Express</title>
+    <meta name="description" content="A typed TypeScript server SDK: register GET and POST routes, get CORS, JSON parsing, body limits and timeouts, plus AES-256, HMAC, hCaptcha, TOTP, cache and file helpers. MIT, Node 18+, three runtime dependencies.">
+    <meta name="theme-color" content="#f4efe5">
+    <link rel="canonical" href="https://degreesign.github.io/ds_server/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta property="og:title" content="DegreeSign Server — a REST API on Node's own http, without Express">
+    <meta property="og:description" content="Routing, CORS, JSON parsing, body limits and timeouts on node:http, plus AES-256, HMAC, hCaptcha, TOTP, cache and file helpers. MIT, Node 18+, three runtime dependencies.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://degreesign.github.io/ds_server/">
+    <meta property="og:site_name" content="DegreeSign Server">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "What is @degreesign/server?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "It is a TypeScript SDK for building a lightweight REST API server directly on Node's native node:http module, plus a toolkit of server-side helpers for encryption, HMAC, hCaptcha, TOTP, sanitisation, cache, files and outbound HTTP. It is released under the MIT licence."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Does it need Express or another framework?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. Express, Koa, Fastify and other web frameworks are not dependencies. Routing, CORS, JSON parsing and request hardening run on the http module Node ships."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Does it run in the browser?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. It is a Node.js server SDK that requires Node 18 or newer. It serves the API that browser apps call, but it does not run inside the browser."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "What are the default body size and timeout limits?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "The default body cap is 10 MB, the request timeout is 30 seconds, the headers timeout is 60 seconds, the keep-alive idle timeout is 5 seconds and requests per socket are unlimited. All five are changed with setServerConfig."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Which routes and methods are supported?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Routes respond to GET and POST. The server answers OPTIONS preflight automatically with 204 No Content, and answers any other method with 204 as well. An unknown route or a method mismatch returns 404."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "What does it not do?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "It does not terminate TLS, does not provide middleware, path parameters or nested routers, and does not support methods beyond GET and POST for registered routes. Configuration is one mutable object shared across the process."
+                    }
+                }
+            ]
+        }
+    </script>
+    <script>
+        document.documentElement.classList.add("js");
+    </script>
+    <link rel="stylesheet" href="./showcase.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="hero" id="top">
+        <div class="shell hero-grid">
+            <div class="hero-copy">
+                <a class="brand hero-brand" href="#top" aria-label="DegreeSign Server home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="6" rx="1.6"></rect>
+                            <rect x="3" y="14" width="18" height="6" rx="1.6"></rect>
+                            <path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"></path>
+                        </svg>
+                    </span>
+                    <span>DegreeSign Server</span>
+                </a>
+                <p class="eyebrow">
+                    <span class="dot" aria-hidden="true"></span>
+                    No Express &middot; Node 18+ &middot; MIT
+                </p>
+                <h1>
+                    A REST API on<br>
+                    <span class="grad">Node's own http.</span>
+                </h1>
+                <p class="lead">
+                    Register GET and POST routes in one array and listen. CORS,
+                    JSON bodies, query strings, a 10 MB body cap and slow-request
+                    timeouts are already handled, and the crypto, captcha, code,
+                    cache and file helpers ship in the same import.
+                </p>
+                <div class="actions">
+                    <a class="button primary" href="#demo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="m7 9 3 3-3 3M13 15h4"></path>
+                        </svg>
+                        Try the request demo
+                    </a>
+                    <a class="button ghost" href="#install">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                        </svg>
+                        Install
+                    </a>
+                    <a class="button ghost" href="https://github.com/DegreeSign/ds_server" target="_blank" rel="noreferrer">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"></path>
+                        </svg>
+                        GitHub
+                    </a>
+                </div>
+                <a class="hero-proof" href="#case-study">
+                    <img src="coinexams-logo.svg" alt="" width="18" height="18">
+                    In production at CoinExams
+                </a>
+                <p class="hero-note">
+                    MIT &middot; Node 18+ &middot; 3 runtime dependencies &middot; 10 MB default body cap
+                </p>
+            </div>
+
+            <div class="console reveal" aria-label="A request through the server">
+                <div class="console-top">
+                    <span class="lights" aria-hidden="true">
+                        <i></i><i></i><i></i>
+                    </span>
+                    <span class="console-title">POST /test &middot; JSON</span>
+                    <span class="live">
+                        <i aria-hidden="true"></i>
+                        online
+                    </span>
+                </div>
+                <div class="console-body">
+                    <p class="console-request">{"hello":"world"}</p>
+                    <div class="console-reply">
+                        <p class="console-reply-label">200 &middot; application/json</p>
+                        <pre class="console-code">{
+  <span class="key">"success"</span>: <span class="val">true</span>,
+  <span class="key">"received"</span>: { <span class="key">"hello"</span>: <span class="str">"world"</span> }
+}</pre>
+                    </div>
+                </div>
+                <div class="console-chips">
+                    <span>CORS</span>
+                    <span>JSON body</span>
+                    <span>10 MB cap</span>
+                    <span>30 s timeout</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="shell stats reveal">
+            <div>
+                <strong>31</strong>
+                <span>runtime exports</span>
+            </div>
+            <div>
+                <strong>3</strong>
+                <span>runtime dependencies</span>
+            </div>
+            <div>
+                <strong>0</strong>
+                <span>web frameworks</span>
+            </div>
+            <div>
+                <strong>10 MB</strong>
+                <span>default body cap</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="section band" id="why">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Why this exists</p>
+                    <h2>Keep the server small enough to read.</h2>
+                    <p class="lead">
+                        A small API should not bring a framework, a middleware
+                        tree and a separate auth toolkit through the build. This
+                        package keeps the request path on primitives Node already
+                        owns.
+                    </p>
+                </div>
+                <div class="why-grid">
+                    <article class="why-item reveal">
+                        <span class="why-mark">01</span>
+                        <h3>No framework to audit.</h3>
+                        <p>Routing, CORS and JSON parsing sit on <code>node:http</code>, so Node is the only server runtime in the stack.</p>
+                    </article>
+                    <article class="why-item reveal">
+                        <span class="why-mark">02</span>
+                        <h3>No second toolkit.</h3>
+                        <p>AES-256-CBC, HMAC, hCaptcha, TOTP codes and string checks arrive from the same public import.</p>
+                    </article>
+                    <article class="why-item reveal">
+                        <span class="why-mark">03</span>
+                        <h3>No unbounded request.</h3>
+                        <p>A 10 MB body cap, a 30 second body timeout and a 60 second header timeout are on before the first route runs.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="demo">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Live demo</p>
+                    <h2>Change one field. Watch the router answer.</h2>
+                    <p class="lead">
+                        Pick a request and an origin. The page replays the exact
+                        response the documented router gives: status, headers and
+                        the <code>{ success, ...data }</code> envelope.
+                    </p>
+                </div>
+
+                <ol class="challenge reveal">
+                    <li><span>01</span> Pick a request.</li>
+                    <li><span>02</span> Send or drop the origin.</li>
+                    <li><span>03</span> Read status and headers.</li>
+                </ol>
+
+                <div class="demo-option reveal">
+                    <div class="option-row">
+                        <div class="option-field">
+                            <label for="demo-scenario">Request</label>
+                            <select id="demo-scenario">
+                                <option value="echo">POST /test &middot; echo JSON</option>
+                                <option value="health">GET /health &middot; route match</option>
+                                <option value="options">OPTIONS /test &middot; preflight</option>
+                                <option value="invalid">POST /test &middot; invalid JSON</option>
+                                <option value="oversize">POST /test &middot; 12 MB body</option>
+                                <option value="method">GET /test &middot; wrong method</option>
+                                <option value="missing">POST /missing &middot; no route</option>
+                            </select>
+                        </div>
+                        <label class="option-check" for="demo-origin">
+                            <input id="demo-origin" type="checkbox" checked>
+                            Send <code>Origin: https://degreesign.github.io</code>
+                        </label>
+                    </div>
+                    <label class="body-label" for="demo-body">JSON body, used by the echo request</label>
+                    <textarea id="demo-body" rows="2" maxlength="280" spellcheck="false">{"hello":"world"}</textarea>
+                    <p>The echo request returns whatever object you put here. Invalid JSON and oversized bodies stay fixed so the status cannot drift.</p>
+                </div>
+
+                <div class="demo-window reveal" id="demo-card">
+                    <div class="demo-bar">
+                        <span class="lights" aria-hidden="true">
+                            <i></i><i></i><i></i>
+                        </span>
+                        <span class="demo-bar-title">
+                            demo / <span id="demo-badge">nothing sent</span>
+                        </span>
+                        <span class="live">
+                            <i aria-hidden="true"></i>
+                            offline replay
+                        </span>
+                    </div>
+                    <div class="demo-body">
+                        <div class="thread" id="demo-thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Demo output">
+                            <p class="thread-empty" id="demo-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                    <path d="m7 9 3 3-3 3M13 15h4"></path>
+                                </svg>
+                                Press Send to replay one request through the
+                                router contract. No server is contacted.
+                            </p>
+                        </div>
+                        <aside class="demo-rail" aria-label="Session details">
+                            <p class="rail-label">Session</p>
+                            <div class="rail-row">
+                                <span>Runtime</span>
+                                <strong>Node 18+</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Mode</span>
+                                <strong>offline replay</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Body cap</span>
+                                <strong>10 MB</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Body timeout</span>
+                                <strong>30 s</strong>
+                            </div>
+                            <p class="rail-label spaced">Requests</p>
+                            <p class="rail-speed" id="demo-count">0 of 1</p>
+                            <button class="rail-reset" id="demo-reset" type="button">
+                                Reset demo
+                            </button>
+                        </aside>
+                    </div>
+                    <div class="demo-controls">
+                        <p class="status" id="demo-status" role="status" aria-live="polite">
+                            Idle. Nothing sent.
+                        </p>
+                        <progress id="demo-progress" max="100" value="0" aria-label="Progress" hidden></progress>
+                        <div class="demo-form">
+                            <button class="button ink" id="demo-send" type="button">Send request</button>
+                            <button class="button ghost" id="demo-stop" type="button" hidden>Stop</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="warn">
+                    <strong>This is a replay, not a live server.</strong>
+                    The package runs on Node only, so the page reproduces the
+                    documented status codes and envelope from this repository.
+                    Install it to send the same request to the real router.
+                </p>
+            </div>
+        </section>
+
+        <section class="section band" id="capabilities">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">What you get</p>
+                    <h2>Everything handled. Nothing extra.</h2>
+                    <p class="lead">
+                        Every card names a public export and the result it gives
+                        back.
+                    </p>
+                </div>
+                <div class="cards">
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h8M16 7h4M4 17h4M12 17h8"></path>
+                                <circle cx="14" cy="7" r="2"></circle>
+                                <circle cx="10" cy="17" r="2"></circle>
+                            </svg>
+                        </div>
+                        <h3>Routes as one array.</h3>
+                        <p>Declare method, endpoint, task and handler, then call <code>startListener</code> on the port.</p>
+                        <div class="tags">
+                            <span>startListener</span>
+                            <span>ListenerSpecs</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                <path d="M3 9h18M7 6.5h.01M10 6.5h.01"></path>
+                            </svg>
+                        </div>
+                        <h3>JSON in, JSON out.</h3>
+                        <p>Parse JSON bodies, turn query strings into an object, and answer with one consistent envelope.</p>
+                        <div class="tags">
+                            <span>rf</span>
+                            <span>ff</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="8"></circle>
+                                <path d="M4 12h16M12 4c2.5 2.3 2.5 13.7 0 16M12 4c-2.5 2.3-2.5 13.7 0 16"></path>
+                            </svg>
+                        </div>
+                        <h3>CORS in one option.</h3>
+                        <p>Pass <code>allowedOrigins</code> and matching origins get the header; preflight is answered automatically.</p>
+                        <div class="tags">
+                            <span>allowedOrigins</span>
+                            <span>OPTIONS 204</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <h3>Hardening on by default.</h3>
+                        <p>Oversized bodies get 413, invalid JSON gets 400, and timeouts protect against slow bodies and slow headers.</p>
+                        <div class="tags">
+                            <span>maxBodySizeMB</span>
+                            <span>requestTimeoutMs</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+                                <rect x="9" y="9" width="6" height="6" rx="1"></rect>
+                            </svg>
+                        </div>
+                        <h3>Auth primitives in the import.</h3>
+                        <p>AES-256-CBC encryption, hex HMAC, hCaptcha verification, TOTP secrets and short codes.</p>
+                        <div class="tags">
+                            <span>en / de</span>
+                            <span>capVerify</span>
+                            <span>verAPI</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                            </svg>
+                        </div>
+                        <h3>Files, cache and fetch.</h3>
+                        <p>Write JSON, cache a value by key, stream a remote file atomically, or call another JSON API.</p>
+                        <div class="tags">
+                            <span>saveCache</span>
+                            <span>saveFileLocally</span>
+                            <span>getData</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="flow">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">First run</p>
+                    <h2>Install, listen, then tune only what you change.</h2>
+                    <p class="lead">
+                        There is no config file, no postinstall step and no second
+                        package for TypeScript types.
+                    </p>
+                </div>
+                <div class="steps">
+                    <article class="step reveal">
+                        <span>01</span>
+                        <h3>Install</h3>
+                        <p>One command brings three runtime dependencies and the bundled TypeScript declarations. No framework is downloaded.</p>
+                    </article>
+                    <article class="step reveal">
+                        <span>02</span>
+                        <h3>Listen</h3>
+                        <p>Register GET and POST routes in one array and call <code>startListener</code> with the port and allowed origins.</p>
+                    </article>
+                    <article class="step reveal">
+                        <span>03</span>
+                        <h3>Tune</h3>
+                        <p><code>setServerConfig</code> merges only valid fields into one live object, so defaults stay when you set one value.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section band" id="case-study">
+            <div class="shell case-grid">
+                <div class="case-copy reveal">
+                    <p class="eyebrow">Proof</p>
+                    <div class="case-lockup">
+                        <img src="coinexams-logo.svg" alt="CoinExams logo" width="38" height="38">
+                        <span>CoinExams</span>
+                    </div>
+                    <h2>Running in production at CoinExams.</h2>
+                    <p class="lead">
+                        CoinExams is a live crypto utility comparison platform.
+                        It runs DegreeSign Server in production to serve its API.
+                    </p>
+                    <ul class="case-points">
+                        <li><span>Use</span> The package serves the product's production API.</li>
+                        <li><span>Result</span> A typed Node server without a web framework.</li>
+                        <li><span>Ship</span> MIT licensed, with no per-seat cost or usage cap.</li>
+                    </ul>
+                    <div class="case-actions">
+                        <a class="button ink" href="https://coinexams.com" target="_blank" rel="noreferrer">
+                            Visit CoinExams
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <span class="case-meta">Screenshot from coinexams.com</span>
+                    </div>
+                </div>
+                <div class="case-visual reveal">
+                    <figure class="case-shot">
+                        <img src="coinexams-home.png" width="800" height="457" alt="The CoinExams crypto utility comparison table on its public home page.">
+                        <figcaption>CoinExams, production site</figcaption>
+                    </figure>
+                    <span class="case-chip">
+                        <i aria-hidden="true"></i>
+                        in production
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="specs">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Specs</p>
+                    <h2>One server surface. One helper surface.</h2>
+                    <p class="lead">
+                        The router starts the process; the helpers are called from
+                        inside your handlers. Both come from the same entry.
+                    </p>
+                </div>
+                <div class="spec-grid">
+                    <article class="card spec-card reveal">
+                        <div class="spec-top">
+                            <h3>Router</h3>
+                            <span class="badge soft">node:http</span>
+                        </div>
+                        <p>Three exports cover the request path from port to reply.</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Export</th>
+                                        <th scope="col">Call</th>
+                                        <th scope="col">Result</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>startListener</code></td>
+                                        <td>options</td>
+                                        <td>starts listening</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>rf</code></td>
+                                        <td>res, data</td>
+                                        <td>200 JSON envelope</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>ff</code></td>
+                                        <td>res</td>
+                                        <td>504 or destroy</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="fine">
+                            Handlers receive the resolved IP, the raw forwarded
+                            chain, the parsed body and the response.
+                        </p>
+                    </article>
+                    <article class="card spec-card reveal">
+                        <div class="spec-top">
+                            <h3>Defaults</h3>
+                            <span class="badge">setServerConfig</span>
+                        </div>
+                        <p>Every value is optional and merged into the live config object.</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Option</th>
+                                        <th scope="col">Default</th>
+                                        <th scope="col">Guards</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>maxBodySizeMB</code></td>
+                                        <td class="yes">10</td>
+                                        <td>body cap</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>requestTimeoutMs</code></td>
+                                        <td class="yes">30000</td>
+                                        <td>slow body</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>headersTimeoutMs</code></td>
+                                        <td class="yes">60000</td>
+                                        <td>slowloris</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>keepAliveTimeoutMs</code></td>
+                                        <td class="yes">5000</td>
+                                        <td>idle socket</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="fine">
+                            A request timeout below 5000 ms is ignored, so the
+                            floor stays at 5 seconds.
+                        </p>
+                    </article>
+                </div>
+                <div class="straight reveal">
+                    <h3>Straight talk.</h3>
+                    <p>
+                        This is a small server kit, not an application framework.
+                        Routes are literal paths: there are no parameters, nested
+                        routers or middleware. Registered routes answer GET and
+                        POST only, TLS is left to a reverse proxy, and every helper
+                        reads one mutable config object shared across the process.
+                        The slow path is <code>capVerify</code>, which round-trips
+                        to hcaptcha.com and waits up to the request timeout.
+                    </p>
+                </div>
+                <details class="specs reveal">
+                    <summary>Technical details</summary>
+                    <div class="limits">
+                        <div class="limit-card">
+                            <h3>Limits and budget</h3>
+                            <ul>
+                                <li><span>Runtime dependencies</span><strong>3</strong></li>
+                                <li><span>Web frameworks</span><strong>0</strong></li>
+                                <li><span>Bundle, minified</span><strong>44.7 KB</strong></li>
+                                <li><span>Bundle, gzipped</span><strong>12.9 KB</strong></li>
+                            </ul>
+                        </div>
+                        <div class="limit-card">
+                            <h3>Timeouts and transport</h3>
+                            <ul>
+                                <li><span>Body cap, default</span><strong>10 MB</strong></li>
+                                <li><span>Body timeout, default</span><strong>30 s</strong></li>
+                                <li><span>Headers timeout, default</span><strong>60 s</strong></li>
+                                <li><span>Keep-alive idle</span><strong>5 s</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <section class="section band" id="architecture">
+            <div class="shell arch-grid">
+                <div class="arch-copy reveal">
+                    <p class="eyebrow">Architecture</p>
+                    <h2>No black box.</h2>
+                    <p class="lead">
+                        Every module and meaningful function sits on one offline
+                        HTML page: the host boundary, the public entry, the
+                        request pipeline, the exported helpers and the contracts.
+                        Read it before you ship it.
+                    </p>
+                    <ul class="arch-points">
+                        <li><span>01</span> Host boundary and the listening port</li>
+                        <li><span>02</span> Public entry and exported names</li>
+                        <li><span>03</span> Request pipeline: route, harden, parse, dispatch</li>
+                        <li><span>04</span> Exported helpers: crypto, captcha, codes, io</li>
+                        <li><span>05</span> Config, contracts and the build</li>
+                    </ul>
+                    <a class="button primary arch-button" href="architecture.html" target="_blank" rel="noreferrer">
+                        Open the full architecture
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <p class="arch-note">
+                        Opens in a new tab. One self-contained HTML file.
+                        <a href="https://github.com/DegreeSign/ds_server" target="_blank" rel="noreferrer">Browse the source</a>.
+                    </p>
+                </div>
+                <a class="arch-preview reveal" href="architecture.html" target="_blank" rel="noreferrer" aria-label="Open the full architecture in a new tab">
+                    <div class="arch-top">
+                        <span class="arch-dot" aria-hidden="true"></span>
+                        <span>code structure</span>
+                        <span>full map</span>
+                    </div>
+                    <div class="arch-bands">
+                        <div class="arch-band">
+                            <span>Host boundary</span>
+                            <small>the Node process that owns the port</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Public entry</span>
+                            <small>index.ts and the export statement</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Request pipeline</span>
+                            <small>server.ts, config.ts, ip.ts</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Exported helpers</span>
+                            <small>encrypt, captcha, codes, strings, external, cmd</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Config and contracts</span>
+                            <small>types.ts, constants.ts</small>
+                        </div>
+                    </div>
+                    <div class="arch-foot">
+                        <span>Open full architecture</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section class="section" id="install">
+            <div class="shell install-grid">
+                <div class="reveal">
+                    <p class="eyebrow">Install</p>
+                    <h2>One command to a listening API.</h2>
+                    <p class="lead">
+                        Install the package, import the names you call and set
+                        your own encryption, captcha and cache values.
+                    </p>
+                    <div class="cmd">
+                        <code>npm install @degreesign/server</code>
+                        <button type="button" id="copy-install" data-copy="npm install @degreesign/server">
+                            Copy
+                        </button>
+                    </div>
+                    <p class="fine">
+                        The first request loads only the package. There is no
+                        postinstall step and no network call after installation.
+                    </p>
+                    <div class="tags">
+                        <span>Node.js</span>
+                        <span>TypeScript</span>
+                        <span>Apache / Nginx proxy</span>
+                        <span>fetch, curl, React, Vue</span>
+                    </div>
+                </div>
+                <pre class="code reveal"><code><span class="tok-key">import</span> {
+    <span class="tok-var">startListener</span>, <span class="tok-var">rf</span>, <span class="tok-var">setServerConfig</span>,
+} <span class="tok-key">from</span> <span class="tok-str">"@degreesign/server"</span>;
+
+<span class="tok-fn">setServerConfig</span>({
+    <span class="tok-var">maxBodySizeMB</span>: <span class="tok-num">10</span>,
+    <span class="tok-var">requestTimeoutMs</span>: <span class="tok-num">30000</span>,
+});
+
+<span class="tok-fn">startListener</span>({
+    <span class="tok-var">port</span>: <span class="tok-num">1234</span>,
+    <span class="tok-var">allowedOrigins</span>: [<span class="tok-str">"https://degreesign.github.io"</span>],
+    <span class="tok-var">listenProcessor</span>: (data) =&gt; <span class="tok-fn">data.fun</span>(data),
+    <span class="tok-var">listeners</span>: [
+        {
+            <span class="tok-var">method</span>: <span class="tok-str">"GET"</span>,
+            <span class="tok-var">endPoint</span>: <span class="tok-str">"health"</span>,
+            <span class="tok-var">task</span>: <span class="tok-str">"health check"</span>,
+            <span class="tok-var">fun</span>: ({ <span class="tok-var">res</span> }) =&gt;
+                <span class="tok-fn">rf</span>(res, { <span class="tok-var">status</span>: <span class="tok-str">"ok"</span> }),
+        },
+        {
+            <span class="tok-var">method</span>: <span class="tok-str">"POST"</span>,
+            <span class="tok-var">endPoint</span>: <span class="tok-str">"test"</span>,
+            <span class="tok-var">task</span>: <span class="tok-str">"echo"</span>,
+            <span class="tok-var">fun</span>: ({ <span class="tok-var">res</span>, <span class="tok-var">body</span> }) =&gt;
+                <span class="tok-fn">rf</span>(res, { <span class="tok-var">received</span>: body }),
+        },
+    ],
+});
+
+<span class="tok-comment">// GET /health → { success: true, status: "ok" }</span></code></pre>
+            </div>
+        </section>
+
+        <section class="section band" id="faq">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">FAQ</p>
+                    <h2>The questions you are about to ask.</h2>
+                    <p class="lead">
+                        Direct answers about the runtime, the defaults and what
+                        the package leaves to you.
+                    </p>
+                </div>
+                <div class="faq-grid">
+                    <article class="faq-item reveal">
+                        <h3>What is @degreesign/server?</h3>
+                        <p>It is a TypeScript SDK for building a lightweight REST API server directly on Node's native node:http module, plus a toolkit of server-side helpers for encryption, HMAC, hCaptcha, TOTP, sanitisation, cache, files and outbound HTTP. It is released under the MIT licence.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>Does it need Express or another framework?</h3>
+                        <p>No. Express, Koa, Fastify and other web frameworks are not dependencies. Routing, CORS, JSON parsing and request hardening run on the http module Node ships.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>Does it run in the browser?</h3>
+                        <p>No. It is a Node.js server SDK that requires Node 18 or newer. It serves the API that browser apps call, but it does not run inside the browser.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>What are the default body size and timeout limits?</h3>
+                        <p>The default body cap is 10 MB, the request timeout is 30 seconds, the headers timeout is 60 seconds, the keep-alive idle timeout is 5 seconds and requests per socket are unlimited. All five are changed with setServerConfig.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>Which routes and methods are supported?</h3>
+                        <p>Routes respond to GET and POST. The server answers OPTIONS preflight automatically with 204 No Content, and answers any other method with 204 as well. An unknown route or a method mismatch returns 404.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>What does it not do?</h3>
+                        <p>It does not terminate TLS, does not provide middleware, path parameters or nested routers, and does not support methods beyond GET and POST for registered routes. Configuration is one mutable object shared across the process.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section cta" id="start">
+            <div class="shell cta-inner reveal">
+                <p class="eyebrow">Start here</p>
+                <h2>A REST API on Node's own http.</h2>
+                <p class="lead">
+                    Register routes, get CORS, JSON parsing, a 10 MB body cap and
+                    slow-request timeouts, and keep 31 runtime exports and 3
+                    runtime dependencies in one import.
+                </p>
+                <div class="actions">
+                    <a class="button primary" href="#install">Get the install command</a>
+                    <a class="button ghost" href="#demo">Try the demo</a>
+                </div>
+                <p class="fine">
+                    MIT &middot; Node 18+ &middot; 3 runtime dependencies &middot; 10 MB default body cap
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer-inner">
+            <div>
+                <a class="brand" href="#top">DegreeSign Server</a>
+                <p>A framework-free REST API server SDK on Node's native http module.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#demo">Demo</a>
+                <a href="#faq">FAQ</a>
+                <a href="architecture.html" target="_blank" rel="noreferrer">Architecture</a>
+                <a href="https://github.com/DegreeSign/ds_server" target="_blank" rel="noreferrer">GitHub</a>
+                <a href="https://www.npmjs.com/package/@degreesign/server" target="_blank" rel="noreferrer">npm</a>
+                <a href="https://github.com/DegreeSign/ds_server/blob/main/LICENSE" target="_blank" rel="noreferrer">License</a>
+            </div>
+        </div>
+        <div class="shell footer-base">
+            <span><img class="version-badge" src="https://img.shields.io/npm/v/@degreesign/server.svg" alt="npm version"></span>
+            <span>MIT &middot; Node 18+</span>
+        </div>
+    </footer>
+
+    <nav class="floating-menu" aria-label="Primary">
+        <div class="floating-track">
+            <a class="float-button is-selected" href="#top" data-target="#top" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4 11 8-7 8 7"></path>
+                    <path d="M6 10v9h12v-9"></path>
+                </svg>
+                <span class="float-label">Overview</span>
+            </a>
+            <a class="float-button" href="#demo" data-target="#demo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <path d="m7 9 3 3-3 3M13 15h4"></path>
+                </svg>
+                <span class="float-label">Demo</span>
+            </a>
+            <a class="float-button" href="#capabilities" data-target="#capabilities">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 7h8M16 7h4M4 17h4M12 17h8"></path>
+                    <circle cx="14" cy="7" r="2"></circle>
+                    <circle cx="10" cy="17" r="2"></circle>
+                </svg>
+                <span class="float-label">What you get</span>
+            </a>
+            <a class="float-button" href="#case-study" data-target="#case-study">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"></path>
+                    <path d="m9 12 2 2 4-4"></path>
+                </svg>
+                <span class="float-label">Proof</span>
+            </a>
+            <a class="float-button" href="#specs" data-target="#specs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5"></path>
+                    <path d="m3 16 9 5 9-5"></path>
+                </svg>
+                <span class="float-label">Specs</span>
+            </a>
+            <a class="float-button" href="#architecture" data-target="#architecture">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="7" height="6" rx="1"></rect>
+                    <rect x="14" y="4" width="7" height="6" rx="1"></rect>
+                    <rect x="8.5" y="15" width="7" height="6" rx="1"></rect>
+                    <path d="M6.5 10v2h11v-2M12 12v3"></path>
+                </svg>
+                <span class="float-label">Architecture</span>
+            </a>
+            <a class="float-button" href="#install" data-target="#install">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                </svg>
+                <span class="float-label">Install</span>
+            </a>
+        </div>
+    </nav>
+
+    <script defer src="./showcase.js"></script>
+</body>
+</html>

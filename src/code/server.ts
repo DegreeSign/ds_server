@@ -4,13 +4,14 @@ import {
     createServer
 } from "http"
 import { logTime, serverConfig } from "./config";
+import { getClientIP } from "./ip";
 import {
     APIData,
     ServerFunctions,
     ListenerSpecs,
     ServerRouteInputs,
     ServerRouteObj,
-    ProcessInputs,
+    ServerProcessInputs,
     ProcessReq
 } from "./types"
 import {
@@ -137,10 +138,16 @@ const
 
                                 const
                                     // read IP
-                                    ips: string = req.headers[X_FORWARDED_FOR]?.toString()
+                                    ipsRaw: string = req.headers[X_FORWARDED_FOR]?.toString()
                                         || req.socket.remoteAddress
                                         || req.headers[CF_CONNECTING_IP]?.toString()
                                         || ``,
+
+                                    // resolved client
+                                    ips = getClientIP({
+                                        req,
+                                        trustedProxies: serverConfig.trustedProxies,
+                                    }),
 
                                     // req type
                                     reqProcess = req as ProcessReq;
@@ -202,6 +209,7 @@ const
                                 // process
                                 handler.process({
                                     ips,
+                                    ipsRaw,
                                     req: reqProcess,
                                     res
                                 });
@@ -276,12 +284,14 @@ const
                 description: `REST API ${task} failed`,
                 process: ({
                     ips,
+                    ipsRaw,
                     req,
                     res,
-                }: ProcessInputs) => {
+                }: ServerProcessInputs) => {
                     listenProcessor({
                         endPoint,
                         ips,
+                        ipsRaw,
                         req,
                         res,
                         fun

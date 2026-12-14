@@ -13,6 +13,7 @@ const
         sanitisationString: ``,
         sanitisationStringExtended: ``,
         overrideUserAgent: ``,
+        trustedProxies: [],
         maxBodySizeMB: 10,
         requestTimeoutMs: 30000,
         headersTimeoutMs: 60000,
@@ -28,6 +29,7 @@ const
         sanitisationString,
         sanitisationStringExtended,
         overrideUserAgent,
+        trustedProxies,
         maxBodySizeMB,
         requestTimeoutMs,
         headersTimeoutMs,
@@ -56,6 +58,11 @@ const
 
         if (typeof overrideUserAgent == `string`)
             serverConfig.overrideUserAgent = overrideUserAgent;
+
+        if (Array.isArray(trustedProxies))
+            serverConfig.trustedProxies = trustedProxies.filter(
+                range => typeof range == `string` && !!range.trim()
+            );
 
         if (typeof maxBodySizeMB == `number` && maxBodySizeMB > 0)
             serverConfig.maxBodySizeMB = maxBodySizeMB;

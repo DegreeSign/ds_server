@@ -14,6 +14,7 @@
 - [What is DegreeSign Server SDK?](#what-is-degreesign-server-sdk)
 - [Why DegreeSign Server SDK?](#why-degreesign-server-sdk)
 - [Architecture](#architecture)
+- [Demo](#demo)
 - [Installation](#installation)
   - [npm](#npm)
   - [yarn](#yarn)
@@ -62,6 +63,10 @@ DegreeSign Server SDK is a lightweight **TypeScript REST API server SDK** that l
 ## Architecture
 
 [`docs/architecture.html`](https://degreesign.github.io/ds_server/architecture.html) — published by GitHub Pages from the `docs/` directory — is a self-contained dependency map of the package: bands from the host boundary to the build, every module and meaningful function with its real line and signature, the typed relations between them, the primary request flow and the request-outcome states. Open it offline in a browser — no server, network or build step.
+
+## Demo
+
+[`docs/index.html`](https://degreesign.github.io/ds_server/) — the package showcase — replays the router contract in the browser: pick a request, send or drop the origin, and read the status, CORS headers and `{ success, ...data }` envelope the SDK produces.
 
 ## Installation
 
@@ -237,14 +242,14 @@ const api = await getData(`https://api.example.com/data`);
 | `getServerConfig` | `getServerConfig(): ServerConfig` | Returns the current configuration object. |
 | `setServerConfig` | `setServerConfig(config: Partial<ServerConfig>): void` | Merges a partial configuration; only valid values are applied. |
 
-`ServerConfig` accepts the following fields: `cacheDir`, `encryptionKey`, `encryptionSalt`, `captchaSecret`, `sanitisationString`, `sanitisationStringExtended`, `overrideUserAgent`, `maxBodySizeMB`, `requestTimeoutMs`, `headersTimeoutMs`, `keepAliveTimeoutMs` and `maxRequestsPerSocket`. `requestTimeoutMs` values below `5000` ms are ignored.
+`ServerConfig` accepts the following fields: `cacheDir`, `encryptionKey`, `encryptionSalt`, `captchaSecret`, `sanitisationString`, `sanitisationStringExtended`, `overrideUserAgent`, `trustedProxies`, `maxBodySizeMB`, `requestTimeoutMs`, `headersTimeoutMs`, `keepAliveTimeoutMs` and `maxRequestsPerSocket`. `requestTimeoutMs` values below `5000` ms are ignored. `trustedProxies` lists proxy addresses or IPv4 CIDR ranges; loopback and private peers are always trusted.
 
 ### Types
 
 | Export | Description |
 | --- | --- |
 | `ServerConfig` | Configuration shape controlling encryption, captcha, cache, sanitisation and request hardening. |
-| `ProcessInputs` | Base request context: `ips` (resolved client IP), `req` (`IncomingMessage` with parsed `body`) and `res` (`ServerResponse`). |
+| `ProcessInputs` | Base request context: `ips` (resolved IP), `ipsRaw` (forwarded chain), `req` (`IncomingMessage` with parsed `body`) and `res` (`ServerResponse`). |
 | `APIData<T>` | Per-request object handed to `listenProcessor`: extends `ProcessInputs` with `endPoint` and the route's `fun`. |
 | `ListenerSpecs<T>` | Route definition: `method` (`GET` \| `POST`, default `POST`), `endPoint`, `task` and processing `fun`. |
 
@@ -377,7 +382,8 @@ startListener<AccessData>({
 
 Notes:
 
-- `mod_proxy` adds `X-Forwarded-For`; the SDK reads it to resolve the client IP.
+- `mod_proxy` adds `X-Forwarded-For`; the SDK resolves the client into `ips` and keeps the raw chain in `ipsRaw`.
+- Add your CDN or hosting proxy ranges to `trustedProxies` so the proxy hop is skipped when resolving `ips`.
 - `ProxyPass` strips the matched prefix, so register routes without `/api` (e.g. `/test`, not `/api/test`).
 - The SDK binds all interfaces; firewall its port so only the proxy can reach it.
 - Keep `ProxyPass` on `http://` — the SDK does not terminate TLS.

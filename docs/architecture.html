@@ -421,10 +421,11 @@ const MAP = {
     flow: `request`,
     intro: `Bands run from the host boundary down to the build. The host passes`
         + ` its listener specs to <b>startListener</b>, which registers routes,`
-        + ` hardens the node:http server and hands each parsed request to the host`
-        + ` receiver. The helpers in the lower bands — crypto, captcha, TOTP codes,`
-        + ` fetch and download, string checks, shell and config — are exported`
-        + ` beside the server for the host to call directly.`,
+        + ` hardens the node:http server, resolves the client address past trusted`
+        + ` proxies and hands each parsed request to the host receiver. The helpers`
+        + ` in the lower bands — crypto, captcha, TOTP codes, fetch and download,`
+        + ` string checks, shell and config — are exported beside the server for`
+        + ` the host to call directly.`,
     ignore: [],
 };
 
@@ -444,7 +445,7 @@ const BANDS = [
     {
         id: `server`,
         title: `3 · request pipeline`,
-        hint: `route, harden, parse, dispatch`,
+        hint: `route, resolve ip, parse, dispatch`,
         color: `#2f6b52`,
     },
     {
@@ -486,15 +487,16 @@ const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `node app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 48);
-f(`server`, `server`, `server.ts`, `src/code/server.ts`, 304);
+f(`server`, `server`, `server.ts`, `src/code/server.ts`, 314);
+f(`ip`, `server`, `ip.ts`, `src/code/ip.ts`, 43);
 f(`encrypt`, `helpers`, `encrypt.ts`, `src/code/encrypt.ts`, 70);
 f(`captcha`, `helpers`, `captcha.ts`, `src/code/captcha.ts`, 41);
 f(`codes`, `helpers`, `codes.ts`, `src/code/codes.ts`, 33);
 f(`external`, `helpers`, `external.ts`, `src/code/external.ts`, 136);
 f(`strings`, `helpers`, `strings.ts`, `src/code/strings.ts`, 28);
 f(`cmd`, `helpers`, `cmd.ts`, `src/code/cmd.ts`, 17);
-f(`config`, `runtime`, `config.ts`, `src/code/config.ts`, 81);
-f(`types`, `runtime`, `types.ts`, `src/code/types.ts`, 100);
+f(`config`, `runtime`, `config.ts`, `src/code/config.ts`, 88);
+f(`types`, `runtime`, `types.ts`, `src/code/types.ts`, 127);
 f(`constants`, `runtime`, `constants.ts`, `src/code/constants.ts`, 63);
 f(`webpack`, `build`, `webpack.config.ts`, `webpack.config.ts`, 59);
 f(`pkg`, `build`, `package.json`, `package.json`, 65);
@@ -511,64 +513,80 @@ n(`entry`, `public`, 12, `public exports`,
     `35 exports · server + helpers + types`,
     `The only door in: startListener, the helper surface and the public types.`);
 
-n(`server`, `ff`, 46, `ff`,
+n(`server`, `ff`, 47, `ff`,
     `(res: ServerResponse) => void`,
     `Close a response as 504, destroying the socket when headers are already out.`);
-n(`server`, `rf`, 60, `rf`,
+n(`server`, `rf`, 61, `rf`,
     `(res, data, success?) => void`,
     `Serialise { success, ...data } and send it as 200.`);
-n(`server`, `setup`, 77, `serverSetup`,
+n(`server`, `setup`, 78, `serverSetup`,
     `(port, origins?) => ServerFunctions | undefined`,
     `Build the empty route table and return the processor and start pair.`);
-n(`server`, `start`, 86, `start`,
+n(`server`, `start`, 87, `start`,
     `() => void`,
     `Create the node:http server, apply the hardening timeouts and listen.`);
-n(`server`, `handle`, 89, `handleRequest`,
+n(`server`, `handle`, 90, `handleRequest`,
     `(req, res) => Promise<void>`,
-    `One request: CORS, method gate, route lookup, size-limited body read, dispatch.`);
-n(`server`, `processor`, 231, `processor`,
+    `One request: CORS, method gate, route lookup, client IP resolution, size-limited body read, dispatch.`);
+n(`server`, `processor`, 239, `processor`,
     `(route: ServerRouteInputs) => void`,
     `Register one route under its lowercased endpoint.`);
-n(`server`, `startListener`, 253, `startListener`,
+n(`server`, `startListener`, 261, `startListener`,
     `<T>({ port, origins, listenProcessor, listeners }) => void`,
     `Turn every listener spec into a route and start the server.`);
-n(`server`, `listenAPI`, 268, `listenAPI`,
+n(`server`, `listenAPI`, 276, `listenAPI`,
     `(spec: ListenerSpecs<T>) => void`,
     `Wrap one spec into a route whose process callback calls the host receiver.`);
+
+n(`ip`, `proxy`, 8, `ipProxy`,
+    `({ ip, trustedProxies? }) => boolean`,
+    `Treat loopback, private peers and listed ranges as trusted proxies.`);
+n(`ip`, `client`, 15, `getClientIP`,
+    `({ req, trustedProxies? }) => string`,
+    `Canonicalise the socket, walk the forwarded chain past trusted hops and return the client.`);
 
 n(`types`, `req`, 3, `ProcessReq`,
     `IncomingMessage & { body }`,
     `An incoming request with the parsed body attached.`);
 n(`types`, `inputs`, 7, `ProcessInputs`,
-    `{ ips, req, res }`,
-    `What a route handler receives from the server.`);
-n(`types`, `captchaRes`, 13, `CaptchaResponse`,
+    `{ ips, ipsRaw?, req, res }`,
+    `What a route handler receives; ips is resolved, ipsRaw keeps the forwarded chain.`);
+n(`types`, `serverInputs`, 15, `ServerProcessInputs`,
+    `ProcessInputs & { ipsRaw }`,
+    `The server-built context where the forwarded chain is always present.`);
+n(`types`, `proxyInput`, 20, `IPProxyInput`,
+    `{ ip, trustedProxies? }`,
+    `One address checked against private ranges and the trusted proxy list.`);
+n(`types`, `clientInput`, 28, `ClientIPInput`,
+    `{ req, trustedProxies? }`,
+    `The request plus the proxy ranges used to resolve the real client.`);
+n(`types`, `captchaRes`, 35, `CaptchaResponse`,
     `{ success?, 'error-codes'? }`,
     `The hCaptcha siteverify reply the captcha helper reads.`);
-n(`types`, `methods`, 18, `ServerMethods`,
+n(`types`, `methods`, 40, `ServerMethods`,
     `'GET' | 'POST'`,
     `The two methods the router accepts.`);
-n(`types`, `route`, 20, `ServerRoute`,
+n(`types`, `route`, 42, `ServerRoute`,
     `{ method, description, process }`,
     `One entry in the route table.`);
-n(`types`, `table`, 29, `ServerRouteObj`,
+n(`types`, `table`, 51, `ServerRouteObj`,
     `Record<endPoint, ServerRoute>`,
     `The in-memory table the processor fills and the request handler reads.`);
-n(`types`, `routeInputs`, 33, `ServerRouteInputs`,
+n(`types`, `routeInputs`, 55, `ServerRouteInputs`,
     `ServerRoute & { endPoint }`,
     `One route plus the endpoint used as its key.`);
-n(`types`, `functions`, 38, `ServerFunctions`,
+n(`types`, `functions`, 60, `ServerFunctions`,
     `{ processor, start }`,
     `The pair a caller uses to register routes and go live.`);
-n(`types`, `apiData`, 45, `APIData`,
+n(`types`, `apiData`, 67, `APIData`,
     `ProcessInputs & { endPoint, fun }`,
     `One routed request plus the host function that serves it.`);
-n(`types`, `listener`, 50, `ListenerSpecs`,
+n(`types`, `listener`, 72, `ListenerSpecs`,
     `{ method?, endPoint, task, fun }`,
     `One public listener the host registers.`);
-n(`types`, `serverConfig`, 61, `ServerConfig`,
-    `12 fields`,
-    `Every knob: cache dir, keys, captcha secret, sanitisers and limits.`);
+n(`types`, `serverConfig`, 83, `ServerConfig`,
+    `13 fields`,
+    `Every knob: cache dir, keys, captcha secret, sanitisers, trusted proxies and limits.`);
 
 n(`config`, `logTime`, 6, `logTime`,
     `() => string`,
@@ -576,12 +594,12 @@ n(`config`, `logTime`, 6, `logTime`,
 n(`config`, `defaults`, 8, `serverConfig`,
     `ServerConfig`,
     `The one mutable config object the server and every helper read.`);
-n(`config`, `get`, 22, `getServerConfig`,
+n(`config`, `get`, 23, `getServerConfig`,
     `() => ServerConfig`,
     `Read the live config.`);
-n(`config`, `set`, 23, `setServerConfig`,
+n(`config`, `set`, 24, `setServerConfig`,
     `(patch: Partial<ServerConfig>) => void`,
-    `Type-check each field, clamp the limits and push the cache dir onward.`);
+    `Type-check each field, normalise trusted proxies, clamp the limits and push the cache dir onward.`);
 
 n(`constants`, `headers`, 9, `header names`,
     `allow-origin · allow-methods · content-type`,
@@ -685,13 +703,22 @@ e(`server.setup`, `server.processor`, `inner`);
 e(`server.setup`, `types.functions`, `type`);
 e(`server.start`, `server.handle`, `inner`);
 e(`server.handle`, `server.ff`, `call`);
+e(`server.handle`, `ip.client`, `call`);
 e(`server.handle`, `types.inputs`, `type`);
+e(`server.handle`, `types.serverInputs`, `type`);
 e(`server.handle`, `types.req`, `type`);
 e(`server.processor`, `server.handle`, `store`);
 e(`server.processor`, `types.routeInputs`, `type`);
 e(`server.listenAPI`, `host.callback`, `event`);
+e(`server.listenAPI`, `types.serverInputs`, `type`);
 e(`host.callback`, `server.rf`, `call`);
 e(`server.rf`, `server.ff`, `call`);
+e(`ip.client`, `ip.proxy`, `call`);
+e(`ip.client`, `types.clientInput`, `type`);
+e(`ip.client`, `constants.headers`, `type`);
+e(`ip.proxy`, `types.proxyInput`, `type`);
+e(`types.serverInputs`, `types.inputs`, `type`);
+e(`types.route`, `types.serverInputs`, `type`);
 
 e(`server.setup`, `config.defaults`, `store`);
 e(`server.start`, `config.defaults`, `store`);
@@ -754,11 +781,13 @@ FLOWS.request = {
             ` The host passes its port, allowed origins, receiver and listener specs.`),
         step([`server.startListener`, `server.setup`, `server.processor`],
             ` Each spec is wrapped and registered as a route in the table.`),
-        step([`server.start`, `server.handle`],
-            ` One server listens; every request passes CORS, the method gate, route`
-            + ` lookup and the size-limited body read.`),
+        step([`server.start`, `server.handle`, `ip.client`],
+            ` One server listens; every request passes CORS, the method gate and`
+            + ` route lookup, then resolves the client IP and reads the`
+            + ` size-limited body.`),
         step([`host.callback`, `server.rf`],
-            ` The receiver runs the endpoint and answers with { success, ...data }.`),
+            ` The receiver runs the endpoint with the resolved ips and the raw`
+            + ` forwarded chain, then answers with { success, ...data }.`),
         step([`server.ff`],
             ` Rejections and failures answer 204, 404, 413, 400 or 504 and never`
             + ` reach the receiver.`),

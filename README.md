@@ -242,7 +242,7 @@ const api = await getData(`https://api.example.com/data`);
 | `getServerConfig` | `getServerConfig(): ServerConfig` | Returns the current configuration object. |
 | `setServerConfig` | `setServerConfig(config: Partial<ServerConfig>): void` | Merges a partial configuration; only valid values are applied. |
 
-`ServerConfig` accepts the following fields: `cacheDir`, `encryptionKey`, `encryptionSalt`, `captchaSecret`, `sanitisationString`, `sanitisationStringExtended`, `overrideUserAgent`, `trustedProxies`, `maxBodySizeMB`, `requestTimeoutMs`, `headersTimeoutMs`, `keepAliveTimeoutMs` and `maxRequestsPerSocket`. `requestTimeoutMs` values below `5000` ms are ignored. `trustedProxies` lists proxy addresses or IPv4 CIDR ranges; loopback and private peers are always trusted.
+`ServerConfig` accepts the following fields: `cacheDir`, `encryptionKey`, `encryptionSalt`, `captchaSecret`, `sanitisationString`, `sanitisationStringExtended`, `overrideUserAgent`, `trustedProxies`, `maxBodySizeMB`, `requestTimeoutMs`, `headersTimeoutMs`, `keepAliveTimeoutMs` and `maxRequestsPerSocket`. `requestTimeoutMs` values below `5000` ms are ignored. `trustedProxies` lists proxy addresses or IPv4 CIDR ranges; loopback and private peers are always trusted. Without it, `ips` is the first forwarded hop.
 
 ### Types
 

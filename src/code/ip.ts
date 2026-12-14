@@ -20,8 +20,11 @@ const
             const
                 socket = ipCanonical(`${req?.socket?.remoteAddress || ``}`),
                 raw = `${req?.headers?.[X_FORWARDED_FOR] || ``}`.trim(),
-                chain = raw ? ipArray(raw).filter(hop => !ipPrivate(hop)) : [];
-            if (!socket) return ``;
+                chain = raw ? ipArray(raw).filter(hop => !ipPrivate(hop)) : [],
+                trusted = !!trustedProxies?.length;
+
+            // no config, first hop
+            if (!trusted) return chain[0] || socket;
 
             // direct peer only
             if (!ipProxy({ ip: socket, trustedProxies }))
@@ -32,8 +35,8 @@ const
             for (let i = chain.length - 1; i >= 0; i--)
                 if (!ipProxy({ ip: chain[i], trustedProxies })) return chain[i];
 
-            // trusted socket, no client
-            return chain.length ? `` : socket;
+            // every hop trusted
+            return chain[0] || socket;
         } catch { };
         return ``;
     };

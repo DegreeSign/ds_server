@@ -488,7 +488,7 @@ const step = (ids, text) => ({ ids, text });
 f(`host`, `host`, `node app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 48);
 f(`server`, `server`, `server.ts`, `src/code/server.ts`, 314);
-f(`ip`, `server`, `ip.ts`, `src/code/ip.ts`, 43);
+f(`ip`, `server`, `ip.ts`, `src/code/ip.ts`, 46);
 f(`encrypt`, `helpers`, `encrypt.ts`, `src/code/encrypt.ts`, 70);
 f(`captcha`, `helpers`, `captcha.ts`, `src/code/captcha.ts`, 41);
 f(`codes`, `helpers`, `codes.ts`, `src/code/codes.ts`, 33);
@@ -543,7 +543,7 @@ n(`ip`, `proxy`, 8, `ipProxy`,
     `Treat loopback, private peers and listed ranges as trusted proxies.`);
 n(`ip`, `client`, 15, `getClientIP`,
     `({ req, trustedProxies? }) => string`,
-    `Canonicalise the socket, walk the forwarded chain past trusted hops and return the IP.`);
+    `Return the first forwarded hop unless trusted proxies are configured.`);
 
 n(`types`, `req`, 3, `ProcessReq`,
     `IncomingMessage & { body }`,
